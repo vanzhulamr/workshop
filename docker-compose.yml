@@ -1,0 +1,9 @@
+services:
+  workshop:
+    build: .
+    container_name: workshop-app
+    ports:
+      - "8888:8888"
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

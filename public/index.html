@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>Майстерня</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font-family: sans-serif;
+      font-size: 14px;
+    }
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+    /* Ліва панель керування */
+    .sidebar {
+      width: 300px;
+      flex-shrink: 0;
+      padding: 12px;
+      border-right: 1px solid #ccc;
+      background-color: #fafafa;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .nav-tabs button {
+      flex: 1 1 auto;
+      padding: 6px 8px;
+      cursor: pointer;
+    }
+    .nav-tabs button.active {
+      font-weight: bold;
+      background-color: #e0e0e0;
+    }
+    .sidebar input[type="search"],
+    .sidebar input[type="text"],
+    .sidebar input[type="number"],
+    .sidebar input[type="date"],
+    .sidebar select,
+    .sidebar textarea,
+    .full-width-btn {
+      width: 100%;
+      padding: 6px;
+    }
+    /* Випадаючий список колонок та фільтрів */
+    details {
+      border: 1px solid #ccc;
+      background-color: #fff;
+      padding: 6px 8px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: bold;
+      user-select: none;
+    }
+    .dropdown-body {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    /* Форма додавання / редагування */
+/*    .record-form {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 8px;
+      border: 1px solid #ccc;
+      background-color: #fff;
+    }
+    .record-form.open {
+      display: flex;
+    }
+    .form-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .form-actions button {
+      flex: 1;
+      padding: 6px;
+      cursor: pointer;
+    }*/
+    /* Права частина з таблицею */
+    .content {
+      flex: 1;
+      padding: 12px;
+      overflow-x: auto;
+    }
+    table {
+      border-collapse: collapse;
+      width: auto;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 6px 10px;
+      text-align: left;
+    }
+    th {
+      background-color: #f0f0f0;
+    }
+    tbody tr {
+      cursor: pointer;
+    }
+    tbody tr:hover {
+      background-color: #f5f5f5;
+    }
+    tbody tr.selected {
+      background-color: #e6f0ff;
+    }
+		dialog {
+  		border: 1px solid #ccc;
+ 	 		border-radius: 6px;
+  		padding: 20px;
+  		width: 360px;
+  		font-family: inherit;
+		}
+
+		dialog::backdrop {
+  		background: rgba(0, 0, 0, 0.4);
+		}
+
+		#modal-fields {
+  		display: flex;
+  		flex-direction: column;
+  		gap: 10px;
+ 			margin: 15px 0;
+		}
+
+		#modal-fields label {
+			display: flex;
+  		flex-direction: column;
+  		font-size: 13px;
+  		font-weight: bold;
+  		gap: 4px;
+		}
+
+		#modal-fields input, #modal-fields select, #modal-fields textarea {
+  		padding: 6px 8px;
+  		border: 1px solid #ccc;
+  		border-radius: 4px;
+  		font-size: 14px;
+		}
+
+		.modal-actions {
+  		display: flex;
+  		justify-content: flex-end;
+  		gap: 8px;
+		}
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- 1. Ліва панель керування -->
+    <aside class="sidebar">
+      <!-- Вибір таблиці -->
+      <nav class="nav-tabs" id="nav-tabs">
+        <button type="button" data-tab="rent">Оренда</button>
+        <button type="button" data-tab="repairs">Ремонт</button>
+        <button type="button" data-tab="guns">Приводи</button>
+        <button type="button" data-tab="guns-configuration">Конфігурація</button>
+				<button type="button" data-tab="details">Деталі</button>
+      </nav>
+
+      <!-- Пошук -->
+      <input type="search" id="search-input" placeholder="Пошук по таблиці...">
+
+      <!-- Динамічні фільтри для активної таблиці -->
+      <details>
+        <summary>Фільтри</summary>
+        <div id="filters-list" class="dropdown-body"></div>
+      </details>
+
+      <!-- Вибір колонок (підставляються з JS під кожну таблицю) -->
+      <details>
+        <summary>Відображати колонки</summary>
+        <div id="columns-list" class="dropdown-body"></div>
+      </details>
+
+      <hr style="width: 100%; border: 0; border-top: 1px solid #ccc; margin: 2px 0;">
+
+      <!-- Керування записами: додавання / редагування / видалення -->
+      <button type="button" id="add-btn" class="full-width-btn"> Додати запис</button>
+    </aside>
+
+    <!-- 2. Права частина: сама таблиця -->
+    <main class="content">
+      <table>
+        <thead id="table-head"></thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </main>
+  </div>
+	<dialog id="add-modal">
+  	<form id="add-form">
+    	<h3 id="modal-title">Додати запис</h3>
+    
+   	 <!-- Сюди JS підставлятиме поля активної вкладки -->
+   	 <div id="modal-fields"></div>
+
+	    <div class="modal-actions">
+  	    <button type="button" id="cancel-modal">Скасувати</button>
+    	  <button type="submit">Зберегти</button>
+  	  </div>
+	  </form>
+	</dialog>
+	<div id="context-menu" style="display: none; position: fixed; z-index: 1000; background: #fff; border: 1px solid #ccc; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); padding: 4px; min-width: 140px;">
+  	<button type="button" id="ctx-edit" style="display: block; width: 100%; text-align: left; padding: 6px 12px; border: none; background: none; cursor: pointer;">Редагувати</button>
+  	<button type="button" id="ctx-delete" style="display: block; width: 100%; text-align: left; padding: 6px 12px; border: none; background: none; cursor: pointer; color: #c00;">Видалити</button>
+	</div>
+  <script src="app.js"></script>
+</body>
+</html>
