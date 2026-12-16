@@ -11,22 +11,13 @@ db.pragma('foreign_keys = ON');
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.get('/', (req,res) => {res.redirect('/home');});
-
-app.get('/home', (req,res) =>
-{
-	res.send('home page');
-});
-
 app.get('/api/details', (req, res) =>
 {
 	res.json(db.prepare('select * from details').all());
-	
 });
 
 app.get('/api/guns', (req,res) =>
 {
-	console.log("get request received at /api/guns");
 	res.json(db.prepare('select * from guns').all());
 });
 

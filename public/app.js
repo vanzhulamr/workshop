@@ -307,7 +307,6 @@ nav.addEventListener('click', async (event) =>
 	if(!tab) return;
 	activeTab = tab;
 	searchInput.value = '';
-	console.log(`${tab}`);
 	currentData =	await loadData(tab);
 	const keys = currentData.length > 0 ? Object.keys(currentData[0]).slice(1) : [];
 	buildColumnsMenu(keys);
@@ -366,28 +365,6 @@ addForm.addEventListener('submit', async (event) =>
 		render();
 	}
 });
-
-/*searchInput.addEventListener('input', () =>
-{
-	if(!activeTab || currentData.length === 0) return;
-	const query = searchInput.value.trim().toLowerCase();
-	if(query === '')
-	{
-		showData(currentData);
-		return;
-	}
-	const filtered = currentData.filter(row =>
-	{
-		return currentKeys.some(key =>
-		{
-			const rawVal = (key === 'rent_date' || key === 'last_to')
-				? formatOutputDate(row[key])
-				: row[key];
-			return String(rawVal ?? '').toLowerCase().includes(query);
-		});
-	});
-	showData(filtered);
-});*/
 
 columnsList.addEventListener('change', () =>
 {

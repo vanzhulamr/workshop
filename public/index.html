@@ -16,7 +16,6 @@
       display: flex;
       min-height: 100vh;
     }
-    /* Ліва панель керування */
     .sidebar {
       width: 300px;
       flex-shrink: 0;
@@ -51,7 +50,6 @@
       width: 100%;
       padding: 6px;
     }
-    /* Випадаючий список колонок та фільтрів */
     details {
       border: 1px solid #ccc;
       background-color: #fff;
@@ -68,28 +66,6 @@
       gap: 6px;
       margin-top: 8px;
     }
-    /* Форма додавання / редагування */
-/*    .record-form {
-      display: none;
-      flex-direction: column;
-      gap: 8px;
-      padding: 8px;
-      border: 1px solid #ccc;
-      background-color: #fff;
-    }
-    .record-form.open {
-      display: flex;
-    }
-    .form-actions {
-      display: flex;
-      gap: 6px;
-    }
-    .form-actions button {
-      flex: 1;
-      padding: 6px;
-      cursor: pointer;
-    }*/
-    /* Права частина з таблицею */
     .content {
       flex: 1;
       padding: 12px;
@@ -159,9 +135,7 @@
 </head>
 <body>
   <div class="layout">
-    <!-- 1. Ліва панель керування -->
     <aside class="sidebar">
-      <!-- Вибір таблиці -->
       <nav class="nav-tabs" id="nav-tabs">
         <button type="button" data-tab="rent">Оренда</button>
         <button type="button" data-tab="repairs">Ремонт</button>
@@ -169,17 +143,12 @@
         <button type="button" data-tab="guns-configuration">Конфігурація</button>
 				<button type="button" data-tab="details">Деталі</button>
       </nav>
-
-      <!-- Пошук -->
       <input type="search" id="search-input" placeholder="Пошук по таблиці...">
-
-      <!-- Динамічні фільтри для активної таблиці -->
       <details>
         <summary>Фільтри</summary>
         <div id="filters-list" class="dropdown-body"></div>
       </details>
 
-      <!-- Вибір колонок (підставляються з JS під кожну таблицю) -->
       <details>
         <summary>Відображати колонки</summary>
         <div id="columns-list" class="dropdown-body"></div>
@@ -187,11 +156,9 @@
 
       <hr style="width: 100%; border: 0; border-top: 1px solid #ccc; margin: 2px 0;">
 
-      <!-- Керування записами: додавання / редагування / видалення -->
       <button type="button" id="add-btn" class="full-width-btn"> Додати запис</button>
     </aside>
 
-    <!-- 2. Права частина: сама таблиця -->
     <main class="content">
       <table>
         <thead id="table-head"></thead>
@@ -203,7 +170,6 @@
   	<form id="add-form">
     	<h3 id="modal-title">Додати запис</h3>
     
-   	 <!-- Сюди JS підставлятиме поля активної вкладки -->
    	 <div id="modal-fields"></div>
 
 	    <div class="modal-actions">
