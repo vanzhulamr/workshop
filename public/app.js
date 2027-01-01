@@ -21,6 +21,89 @@ let activeFilters = {};
 let editingId = null;
 let selectedRowId = null;
 
+const column_labels = {
+	rent_date: 'дата',
+	rented_guns: 'приводи',
+	bbs_used: 'використано шарів',
+	breakdowns: 'поломки',
+	losses: 'втрати',
+
+	gun_pid: 'код привода',
+	model: 'модель',
+	status: 'статус',
+	last_to: 'останнє ТО',
+	notes: 'примітки',
+
+	type: 'тип',
+	producer: 'виробник',
+
+	client_number: 'номер клієнта',
+	gun_model: 'модель привода',
+	issue: 'несправність',
+
+	motor: 'мотор',
+	spring: 'пружина',
+	piston: 'поршень',
+	piston_head: 'голова поршня',
+	nozzle: 'нозл',
+	hopup_rubber: 'резинка хопа',
+	bushing: 'втулки',
+	mosfet: 'ключ'
+};
+
+function getLabel(key)
+{
+	return column_labels[key] ?? key;
+}
+
+const select_options =
+{
+	guns:
+	{
+		status: ['ready', 'broken']
+	},
+	repairs:
+	{
+		status: ['done', 'not_done']
+	},
+	details:
+	{
+		type:
+		[
+				'motor',
+				'spring',
+				'piston',
+				'piston-head',
+				'nozzle',
+				'hop-up_rubber',
+				'bushing',
+				'mosfet',
+		]
+	}
+};
+const value_labels =
+{
+	ready: 'справний',
+	broken: 'несправний',
+
+	done: 'завершено',
+	not_done: 'не завершено',
+
+	motor: 'мотор',
+	spring: 'пружина',
+	piston: 'поршень',
+	'piston-head': 'ГП',
+	nozzle: 'нозл',
+	'hop-up_rubber': 'резинка хопа',
+	bushing: 'втулки',
+	mosfet: 'ключ'
+};
+
+function getValueLabel(val)
+{
+	return value_labels[val] ?? val;
+}
+
 async function loadData(tabname)
 {
 	const response = await fetch(`/api/${tabname}`);
@@ -41,7 +124,7 @@ async function showData(data)
 	let headhtml = '<tr>';
 	for(let key of visibleKeys)
 	{
-		headhtml += `<th>${key}</th>`;
+		headhtml += `<th>${getLabel(key)}</th>`;
 	}
 	headhtml += '</tr>';
 	tableHead.innerHTML = headhtml;
@@ -56,6 +139,10 @@ async function showData(data)
 			if(key === 'rent_date' || key === 'last_to')
 			{
 				bodyhtml += `<td>${formatOutputDate(row[key]) ?? ''}</td>`;
+			}
+			else if(key === 'status' || key === 'type')
+			{
+				bodyhtml += `<td>${getValueLabel(row[key]) ?? ''}</td>`;
 			}
 			else
 			{
@@ -77,9 +164,15 @@ function formatOutputDate(val)
 function formatInputDate(val)
 {
   if (!val) return null;
-  return Number(val.split('.').reverse().join(''));
+ 	return Number(val.replaceAll('-', ''));
 }
 
+function formatDateForInput(val)
+{
+	const s = String(val || '');
+	if(s.length !== 8) return '';
+	return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
+}
 function buildColumnsMenu(keys)
 {
 	visibleKeys = [...keys];
@@ -89,7 +182,7 @@ function buildColumnsMenu(keys)
 		html += `
 			<label style="display: flex; flex-direction: row; align-items: center; gap: 8px; font-weight: normal; cursor: pointer;">
 			<input type="checkbox" value="${key}" checked style="width: auto; margin: 0;">
-			${key}
+			${getLabel(key)}
 			</label>
 			`;
 	}
@@ -123,12 +216,12 @@ function buildFiltersMenu(data, keys)
 		{
 			html += `
 				<details style="margin-bottom: 6px;">
-					<summary style="cursor: pointer; font-weight: bold;">${key}</summary>
+					<summary style="cursor: pointer; font-weight: bold;">${getLabel(key)}</summary>
 					<div class="dropdown-body">
 						${uniqueValues.map(val => `
 							<label style="display: flex; flex-direction: row; align-items: center; gap: 8px; font-weight: normal; cursor: pointer;">
 								<input type="checkbox" data-filter-key="${key}" value="${val}" style="width: auto; margin: 0;">
-								${val}
+								${(key === 'status' || key === 'type') ? getValueLabel(val) : val}
 							</label>
 						`).join('')}
 					</div>
@@ -166,9 +259,15 @@ function render()
 		{
 			const matchesSearch = currentKeys.some(key =>
 			{
-				const rawVal = (key === 'rent_date' || key === 'last_to')
-					? formatOutputDate(row[key])
-					: row[key];
+				let rawVal = row[key];
+				if(key === 'rent_date' || key === 'last_to')
+				{
+					rawVal = formatOutputDate(rawVal);
+				}
+				else if(key === 'status' || key === 'type')
+				{
+					rawVal = getValueLabel(rawVal);
+				}
 				return String(rawVal ?? '').toLowerCase().includes(query);
 			});
 			if(!matchesSearch) return false;
@@ -187,21 +286,54 @@ async function openFormModal(rowData = null)
 		modalTitle.textContent = rowData ? 'Редагувати запис' : 'Додати запис';
 	}
 	let html = '';
-	if (activeTab === 'guns' || activeTab === 'details' || activeTab === 'repairs')
+	if(activeTab === 'guns' || activeTab === 'details' || activeTab === 'repairs')
 	{
-		for (let key of currentKeys)
+		const requiredFields = {
+			guns: ['gun_pid', 'status', 'last_to'],
+			details: ['type'],
+			repairs: ['client_number', 'status']
+		};
+		for(let key of currentKeys)
 		{
 			let val = rowData ? (rowData[key] ?? '') : '';
-			if (key === 'last_to' && val)
+			const isRequired = requiredFields[activeTab].includes(key);
+			const mark = isRequired ? '*': '';
+			const reqAttr = isRequired ? 'required' : '';
+			const options = select_options[activeTab]?.[key];
+			if(options)
 			{
-				val = formatOutputDate(val);
+				const opts = [...options];
+				if(val && !opts.includes(val))
+				{
+					opts.push(val);
+				}
+				html += `
+					<label>
+						${getLabel(key)}${mark}
+						<select name="${key}" ${reqAttr}>
+							<option value="">Оберіть значення</option>
+							${opts.map(opt => `
+								<option value="${opt}" ${val === opt ? 'selected' : ''}>${getValueLabel(opt)}</option>
+							`).join('')}
+						</select>
+					</label>
+				`;
 			}
-			html += `
-				<label>
-					${key}
-					<input type="text" name="${key}" value="${val}">
-				</label>
-			`;
+			else
+			{
+				let inputType = 'text';
+				if(key === 'last_to')
+				{
+					inputType = 'date';
+					val = val ? formatDateForInput(val) : '';
+				}
+				html += `
+					<label>
+						${getLabel(key)}${mark}
+						<input type="${inputType}" name="${key}" value ="${val}" ${reqAttr}>
+					</label>
+				`;
+			}
 		}
 	}
 	else if (activeTab === 'guns-configuration')
@@ -238,7 +370,7 @@ async function openFormModal(rowData = null)
 		{
 			html += `
 				<label>
-				${colName}
+				${getLabel(colName)}
 				<select name="${colName}">
 					<option value="">Не вказано</option>
 			`;
@@ -264,7 +396,7 @@ async function openFormModal(rowData = null)
     	: [];
     let gunsDropdown = `
     	<label>
-    		rented_guns
+    		rented_guns*
     		<details ${rowData ? 'open' : ''}>
     			<summary>Оберіть приводи</summary>
     			<div class="dropdown-body">
@@ -285,16 +417,16 @@ async function openFormModal(rowData = null)
 				</details>
 			</label>
 		`;
-		const dateVal = rowData && rowData.rent_date ? formatOutputDate(rowData.rent_date) : '';
+		const dateVal = rowData && rowData.rent_date ? formatDateForInput(rowData.rent_date) : '';
 		const bbsVal = rowData ? (rowData.bbs_used ?? '') : '';
 		const breakVal = rowData ? (rowData.breakdowns ?? '') : '';
 		const lossVal = rowData ? (rowData.losses ?? '') : '';
 		html += `
-			<label>rent_date (ДД.ММ.РРРР)<input type="text" name="rent_date" value="${dateVal}" required></label>
+			<label>${getLabel('rent_date')}*<input type="date" name="rent_date" value="${dateVal}" required></label>
 			${gunsDropdown}
-			<label>bbs_used<input type="number" name="bbs_used" value="${bbsVal}"></label>
-			<label>breakdowns<input type="text" name="breakdowns" value="${breakVal}"></label>
-			<label>losses<input type="text" name="losses" value="${lossVal}"></label>
+			<label>${getLabel('bbs_used')}*<input type="number" min="0" name="bbs_used" value="${bbsVal}"></label>
+			<label>${getLabel('breakdowns')}<input type="text" name="breakdowns" value="${breakVal}"></label>
+			<label>${getLabel('losses')}<input type="text" name="losses" value="${lossVal}"></label>
 		`;
 	}
 	fieldsContainer.innerHTML = html;
@@ -335,6 +467,11 @@ addForm.addEventListener('submit', async (event) =>
 	if(activeTab === 'rent')
 	{
 		payload.gun_ids = formData.getAll('gun_ids');
+		if(payload.gun_ids.length === 0)
+		{
+			alert('не обрано жодного привода');
+			return;
+		}
 	}
 	for(let key in payload)
 	{
@@ -349,20 +486,31 @@ addForm.addEventListener('submit', async (event) =>
 			payload[key] = formatInputDate(val);
 		}
 	}
-	const response = await fetch(url,
+	try
 	{
-		method: method,
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(payload)
-	});
-	if(response.ok)
+		const response = await fetch(url,
+		{
+			method: method,
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(payload)
+		});
+		if(response.ok)
+		{
+			editingId = null;
+			modal.close();
+			addForm.reset();
+			currentData = await loadData(activeTab);
+			buildFiltersMenu(currentData, currentKeys);
+			render();
+		}
+		else
+		{
+			alert('не вдалось зберегти запис');
+		}
+	}
+	catch
 	{
-		editingId = null;
-		modal.close();
-		addForm.reset();
-		currentData = await loadData(activeTab);
-		buildFiltersMenu(currentData, currentKeys);
-		render();
+		alert('Помилка з\'єднання з сервером');
 	}
 });
 
@@ -407,15 +555,26 @@ ctxDeleteBtn.addEventListener('click', async () =>
 {
 	if (!selectedRowId || !activeTab) return;
 	if (!confirm('Видалити цей запис?')) return;
-	const response = await fetch(`/api/${activeTab}/${selectedRowId}`,
+	try
 	{
-		method: 'DELETE'
-	});
-	if (response.ok)
+		const response = await fetch(`/api/${activeTab}/${selectedRowId}`,
+		{
+			method: 'DELETE'
+		});
+		if (response.ok)
+		{
+			currentData = await loadData(activeTab);
+			buildFiltersMenu(currentData, currentKeys);
+			render();
+		}
+		else
+		{
+			alert('Помилка: не вдалось видалити запис');
+		}
+	}
+	catch
 	{
-		currentData = await loadData(activeTab);
-		buildFiltersMenu(currentData, currentKeys);
-		render();
+		alert('Помилка з\єднання з сервером');
 	}
 });
 
